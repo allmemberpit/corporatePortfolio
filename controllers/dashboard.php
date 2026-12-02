@@ -65,6 +65,7 @@ class dashboardController {
         $rejectedTrips = $this->dashboardModel->getRejectedTrips($userId);
         $rejectedExpens = $this->dashboardModel->getRejectedExpens($userId);
         $rejectedRegulars = $this->dashboardModel->getRejectedRegulars($userId);
+        $tasks =  $this->dashboardModel->getTasks($userId);
         require 'views/dashboard.php';
     }
     // 休暇申請処理
@@ -189,6 +190,29 @@ class dashboardController {
             $message = '元のパスワードが違います';
         }
         $this->showDashboard($message);
+    }
+    //タスク進捗更新処理
+    public function updateTaskProgress(){
+        header('Content-Type: application/json; charset=UTF-8');
+
+        $input = json_decode(file_get_contents('php://input'), true) ?? [];
+        $id = (int)($input['id'] ?? 0);
+        $progress = (int)($input['progress'] ?? -1);
+
+        if ($id <= 0 || $progress < 0 || $progress > 100) {
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'error' => '不正な入力値です'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        
+        try {
+            $this->dashboardModel->updateTaskProgress($id, $progress);
+            echo json_encode(['ok' => true, 'progress' => $progress], JSON_UNESCAPED_UNICODE);
+        } catch (Throwable $e) {
+            http_response_code(500);
+            echo json_encode(['ok' => false, 'error' => 'DB更新エラー'], JSON_UNESCAPED_UNICODE);
+        }
+        exit;
     }
 
 }

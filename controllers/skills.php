@@ -7,8 +7,6 @@ class skillsController {
     private $adminModel;
 
     public function __construct() {
-        require_once __DIR__ . '/../models/skillsModel.php';
-        require_once __DIR__ . '/../models/adminModel.php';
         $this->skillsModel = new skillsModel();
         $this->adminModel = new adminModel();
     }
