@@ -10,7 +10,6 @@
     <script src="/views/js/toggle.js"></script>
 </head>
 <body>
-    <?php ?>
     <header class="portal-header">
         <div class="header-container">
             <!-- ロゴやサイト名 -->
@@ -65,135 +64,196 @@
     <div class="container">
         <h2>ダッシュボード</h2>
         <p><?= htmlspecialchars($message, ENT_QUOTES, 'UTF-8') ?></p>
-        <h3>ログイン成功</h3>
-        <p>ようこそ、<strong><?= htmlspecialchars($name, ENT_QUOTES, 'UTF-8') ?></strong> さん！</p>
-        <div>
-            <h4>日報の提出状況 </h4>
-            <table class="userTable">
-                <thead>
-                    <tr>
-                        <th onclick="sortTable(this,0)">日付<span class="sort-icon">↕</span></th>
-                        <th onclick="sortTable(this,1)">内容<span class="sort-icon">↕</span></th>
-                        <th onclick="sortTable(this,2)">状態<span class="sort-icon">↕</span></th>
-                        <th onclick="sortTable(this,3)">確認<span class="sort-icon">↕</span></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php if (!empty($reportStatus)): ?>
-                        <?php foreach ($reportStatus as $index => $reportStatusItem): ?>
+        <div class="align-top">
+            <div>
+                <div class="area news">
+                    <h4>ニュース</h4>
+                </div>
+                <div class="area tasks">
+                    <h4>現在のタスク</h4>
+                    <table id="taskTable" class="userTable">
+                        <thead><tr>
+                            <th>タスク名</th>
+                            <th>進捗</th>
+                            <th>期日（残り日数）</th>
+                        </tr></thead>
+                        <tbody>
+                            <?php if (!empty($tasks)): ?>
+                                <?php foreach ($tasks as $index => $task): ?>
+                                    <tr class="taskRow" 
+                                        data-task-id="<?= htmlspecialchars($task['id'], ENT_QUOTES, 'UTF-8') ?>"
+                                        data-progress="<?= htmlspecialchars($task['progress'], ENT_QUOTES, 'UTF-8') ?>">
+                                        <td><?= htmlspecialchars($task['name'], ENT_QUOTES, 'UTF-8') ?></td>
+                                        <td>
+                                            <span class="progress-text"><?= htmlspecialchars($task['progress'], ENT_QUOTES, 'UTF-8') ?>%</span>
+                                            <div class="progress-editor" hidden>
+                                                <input type="range" class="progress-range" min="0" max="100" step="5" value="<?= $task['progress'] ?>">
+                                                <input type="number" class="progress-number" min="0" max="100" value="<?= $task['progress'] ?>">%
+                                                <button type="button" class="progress-save-btn">保存</button>
+                                                <button type="button" class="progress-cancel-btn">取消</button>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <?php 
+                                            require_once __DIR__ . '/helpers/date.php';
+                                                $limitDate = $task['limit_date'] ?? '';
+                                                $remainDays = $limitDate !== '' ? calcRemainingDays($limitDate) : null;
+                                                $remainLabel = $limitDate !== '' ? formatRemainingDaysLabel($limitDate) : '-';
+                                                $statusClass = ($remainDays !== null && $remainDays < 0)
+                                                    ? 'is-overdue'
+                                                    : (($remainDays !== null && $remainDays <= 2) ? 'is-urgent' : '');
+                                            ?>
+                                            <span class="<?= $statusClass ?>">
+                                                <?= htmlspecialchars($task['limit_date'], ENT_QUOTES, 'UTF-8') ?>
+                                                （<?= htmlspecialchars($remainLabel, ENT_QUOTES, 'UTF-8') ?>）
+                                            </span>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            <?php else: ?>
+                                <tr>
+                                    <td colspan="3">現在取り組んでいるタスクはありません</td>
+                                </tr>
+                            <?php endif; ?>
+                        </tbody>
+                    </table>
+                    <form action="/index.php?action=newTask" method="post">
+                        <input type="submit" value="新規タスク" class="btn">
+                    </form>
+                </div>
+            </div>
+            <div class="area reports">
+                <div>
+                    <h4>日報の提出状況 </h4>
+                    <table class="userTable">
+                        <thead>
                             <tr>
-                                <td><?= htmlspecialchars($reportStatusItem['created_at'], ENT_QUOTES, 'UTF-8') ?></td>
-                                <td><?= htmlspecialchars($reportStatusItem['writing'], ENT_QUOTES, 'UTF-8') ?></td>
-                                <td>
-                                    <?php if ($reportStatusItem['status'] == 0): ?>
-                                        未処理
-                                    <?php elseif ($reportStatusItem['status'] == 1): ?>
-                                        承認済み
-                                    <?php elseif ($reportStatusItem['status'] == 2): ?>
-                                        却下
-                                    <?php endif; ?>
-                                </td>
-                                <td>
-                                    <?php if($reportStatusItem['status'] ==1): ?>
-                                        <form action="index.php?action=staffCheckReport&id=<?= $reportStatusItem['id'] ?>" method="POST">
-                                            <input type="submit" value="確認" class="btn check">
-                                        </form>
-                                    <?php elseif ($reportStatusItem['status'] == 2): ?>
-                                        <input type="submit" class="modifyReportBtn btn submit" value="修正" 
-                                            data-id="<?= htmlspecialchars($reportStatusItem['id'], ENT_QUOTES, 'UTF-8') ?>"
-                                            data-content="<?= htmlspecialchars($reportStatusItem['writing'], ENT_QUOTES, 'UTF-8') ?>"
-                                        class="btn">
-                                    <?php endif; ?>
-                                </td>
+                                <th onclick="sortTable(this,0)">日付<span class="sort-icon">↕</span></th>
+                                <th onclick="sortTable(this,1)">内容<span class="sort-icon">↕</span></th>
+                                <th onclick="sortTable(this,2)">状態<span class="sort-icon">↕</span></th>
+                                <th onclick="sortTable(this,3)">確認<span class="sort-icon">↕</span></th>
                             </tr>
-                        <?php endforeach; ?>
-                    <?php else: ?>
-                        <tr>
-                            <td colspan="4">現在未確認・却下された日報はありません。</td>
-                        </tr>
-                    <?php endif; ?>
-                </tbody>
-            </table>
-            
-        </div>
-        <div>
-            <h4>申請書の提出状況 </h4>
-            <table class="userTable">
-                <thead>
-                    <tr>
-                        <th onclick="sortTable(this,0)" style="cursor: pointer;">日付<span class="sort-icon">↕</span></th>
-                        <th onclick="sortTable(this,1)" style="cursor: pointer;">種別<span class="sort-icon">↕</span></th>
-                        <th onclick="sortTable(this,2)" style="cursor: pointer;">状態<span class="sort-icon">↕</span></th>
-                        <th onclick="sortTable(this,3)" style="cursor: pointer;">確認<span class="sort-icon">↕</span></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php if (!empty($applicationStatus)): ?>
-                        <?php foreach ($applicationStatus as $index => $applicationStatusItem): ?>
+                        </thead>
+                        <tbody>
+                            <?php if (!empty($reportStatus)): ?>
+                                <?php foreach ($reportStatus as $index => $reportStatusItem): ?>
+                                    <tr>
+                                        <td><?= htmlspecialchars($reportStatusItem['created_at'], ENT_QUOTES, 'UTF-8') ?></td>
+                                        <td><?= htmlspecialchars($reportStatusItem['writing'], ENT_QUOTES, 'UTF-8') ?></td>
+                                        <td>
+                                            <?php if ($reportStatusItem['status'] == 0): ?>
+                                                未処理
+                                            <?php elseif ($reportStatusItem['status'] == 1): ?>
+                                                承認済み
+                                            <?php elseif ($reportStatusItem['status'] == 2): ?>
+                                                却下
+                                            <?php endif; ?>
+                                        </td>
+                                        <td>
+                                            <?php if($reportStatusItem['status'] ==1): ?>
+                                                <form action="index.php?action=staffCheckReport&id=<?= $reportStatusItem['id'] ?>" method="POST">
+                                                    <input type="submit" value="確認" class="btn check">
+                                                </form>
+                                            <?php elseif ($reportStatusItem['status'] == 2): ?>
+                                                <input type="submit" class="modifyReportBtn btn submit" value="修正" 
+                                                    data-id="<?= htmlspecialchars($reportStatusItem['id'], ENT_QUOTES, 'UTF-8') ?>"
+                                                    data-content="<?= htmlspecialchars($reportStatusItem['writing'], ENT_QUOTES, 'UTF-8') ?>"
+                                                class="btn">
+                                            <?php endif; ?>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            <?php else: ?>
+                                <tr>
+                                    <td colspan="4">現在未確認・却下された日報はありません。</td>
+                                </tr>
+                            <?php endif; ?>
+                        </tbody>
+                    </table>
+                    
+                </div>
+                <div>
+                    <h4>申請書の提出状況 </h4>
+                    <table class="userTable">
+                        <thead>
                             <tr>
-                                <td><?= htmlspecialchars($applicationStatusItem['created_at'], ENT_QUOTES, 'UTF-8') ?></td>
-                                <td>
-                                    <?php if ($applicationStatusItem['category'] == 1): ?>
-                                        休暇申請
-                                    <?php elseif ($applicationStatusItem['category'] == 2): ?>
-                                        出張申請
-                                    <?php elseif ($applicationStatusItem['category'] == 3): ?>
-                                        経費申請
-                                    <?php elseif ($applicationStatusItem['category'] == 4): ?>
-                                        定期申請
-                                    <?php endif; ?>
-                                </td>
-                                <td>
-                                    <?php if ($applicationStatusItem['status'] == 0): ?>
-                                        未処理
-                                    <?php elseif ($applicationStatusItem['status'] == 1): ?>
-                                        承認済み
-                                    <?php elseif ($applicationStatusItem['status'] == 2): ?>
-                                        却下
-                                    <?php endif; ?>
-                                </td>
-                                <td>
-                                    <?php if ($applicationStatusItem['status'] == 0): ?>
+                                <th onclick="sortTable(this,0)" style="cursor: pointer;">日付<span class="sort-icon">↕</span></th>
+                                <th onclick="sortTable(this,1)" style="cursor: pointer;">種別<span class="sort-icon">↕</span></th>
+                                <th onclick="sortTable(this,2)" style="cursor: pointer;">状態<span class="sort-icon">↕</span></th>
+                                <th onclick="sortTable(this,3)" style="cursor: pointer;">確認<span class="sort-icon">↕</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php if (!empty($applicationStatus)): ?>
+                                <?php foreach ($applicationStatus as $index => $applicationStatusItem): ?>
+                                    <tr>
+                                        <td><?= htmlspecialchars($applicationStatusItem['created_at'], ENT_QUOTES, 'UTF-8') ?></td>
+                                        <td>
+                                            <?php if ($applicationStatusItem['category'] == 1): ?>
+                                                休暇申請
+                                            <?php elseif ($applicationStatusItem['category'] == 2): ?>
+                                                出張申請
+                                            <?php elseif ($applicationStatusItem['category'] == 3): ?>
+                                                経費申請
+                                            <?php elseif ($applicationStatusItem['category'] == 4): ?>
+                                                定期申請
+                                            <?php endif; ?>
+                                        </td>
+                                        <td>
+                                            <?php if ($applicationStatusItem['status'] == 0): ?>
+                                                未処理
+                                            <?php elseif ($applicationStatusItem['status'] == 1): ?>
+                                                承認済み
+                                            <?php elseif ($applicationStatusItem['status'] == 2): ?>
+                                                却下
+                                            <?php endif; ?>
+                                        </td>
+                                        <td>
+                                            <?php if ($applicationStatusItem['status'] == 0): ?>
 
-                                    <?php elseif($applicationStatusItem['status'] ==1): ?>
-                                        <form action="index.php?action=staffCheckApplication&id=<?= $applicationStatusItem['id'] ?>" method="POST">
-                                            <input type="submit" value="確認" class="btn check">
-                                        </form>
-                                    <?php elseif ($applicationStatusItem['status'] == 2): ?>
-                                        <input type="submit" class="modifyAppBtn btn submit" value="修正" 
-                                            data-id="<?= htmlspecialchars($applicationStatusItem['id'], ENT_QUOTES, 'UTF-8') ?>"
-                                            data-content="
-                                                <?php if ($applicationStatusItem['category'] == 1): 
-                                                        $apps = $rejectedRests;
-                                                    elseif ($applicationStatusItem['category'] == 2): 
-                                                        $apps = $rejectedTrips;
-                                                    elseif ($applicationStatusItem['category'] == 3):
-                                                        $apps = $rejectedExpens;
-                                                    elseif ($applicationStatusItem['category'] == 4): 
-                                                        $apps = $rejectedRegulars;
-                                                    endif;     
-                                                    
-                                                    foreach($apps as $index => $app):                                        
-                                                        if ($app['application_id'] == $applicationStatusItem['id']) {
-                                                    ?>
-                                                        <?=htmlspecialchars(json_encode($app, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8')?>
-                                                    <?php  break;
-                                                        }
-                                                    endforeach;?>">
-                                    <?php endif; ?>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
-                    <?php else: ?>
-                        <tr>
-                            <td colspan="4">現在未確認・却下された申請はありません。</td>
-                        </tr>
-                    <?php endif; ?>
-                </tbody>
-            </table>
+                                            <?php elseif($applicationStatusItem['status'] ==1): ?>
+                                                <form action="index.php?action=staffCheckApplication&id=<?= $applicationStatusItem['id'] ?>" method="POST">
+                                                    <input type="submit" value="確認" class="btn check">
+                                                </form>
+                                            <?php elseif ($applicationStatusItem['status'] == 2): ?>
+                                                <input type="submit" class="modifyAppBtn btn submit" value="修正" 
+                                                    data-id="<?= htmlspecialchars($applicationStatusItem['id'], ENT_QUOTES, 'UTF-8') ?>"
+                                                    data-content="
+                                                        <?php if ($applicationStatusItem['category'] == 1): 
+                                                                $apps = $rejectedRests;
+                                                            elseif ($applicationStatusItem['category'] == 2): 
+                                                                $apps = $rejectedTrips;
+                                                            elseif ($applicationStatusItem['category'] == 3):
+                                                                $apps = $rejectedExpens;
+                                                            elseif ($applicationStatusItem['category'] == 4): 
+                                                                $apps = $rejectedRegulars;
+                                                            endif;     
+                                                            
+                                                            foreach($apps as $index => $app):                                        
+                                                                if ($app['application_id'] == $applicationStatusItem['id']) {
+                                                            ?>
+                                                                <?=htmlspecialchars(json_encode($app, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8')?>
+                                                            <?php  break;
+                                                                }
+                                                            endforeach;?>">
+                                            <?php endif; ?>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            <?php else: ?>
+                                <tr>
+                                    <td colspan="4">現在未確認・却下された申請はありません。</td>
+                                </tr>
+                            <?php endif; ?>
+                        </tbody>
+                    </table>
+                </div>
+                <button class="btn" id="reportBtn">日報</button>
+                <button class="btn" id="appBtn">申請書</button>
+            </div>
         </div>
-        <button class="btn" id="reportBtn">日報</button>
-        <button class="btn" id="appBtn">申請書</button>
+        
+     
         <a href="/index.php?action=logout">ログアウト</a>
     </div>
     <div id="reportModal" class="modal">
