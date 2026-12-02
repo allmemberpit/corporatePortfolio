@@ -432,6 +432,31 @@ class dashboardModel{
             return error_log("パスワード変更エラー: " . $e->getMessage());;
         }
     }
+    //自分が依頼されたタスクの取得
+    public function getTasks($id){
+        $sql = 'SELECT id,name, progress,limit_date from tasks where user_id=:id';
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->bindValue(':id', $id, PDO::PARAM_STR);
+        $stmt->execute();
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function updateTaskProgress($id, $progress){
+        try {
+            // 1. トランザクション開始
+            $this->pdo->beginTransaction();
+            $sql = 'UPDATE tasks SET progress=:progress, updated_at=:updated_at where id=:id';
+            $stmt = $this->pdo->prepare($sql);
+            $stmt->bindValue(':id', $id, PDO::PARAM_STR);
+            $stmt->bindValue(':progress', $progress, PDO::PARAM_INT);
+            $stmt->bindValue(':updated_at', $this->now, PDO::PARAM_STR);
+            $stmt->execute();
+            $this->pdo->commit();
+        } catch (Exception $e) {
+            $this->pdo->rollBack();
+            throw $e;
+        }
+    }
 
     private function updateApplications($id){
         $sqlBase = "UPDATE applications SET status=:status,  updated_at=:updated_at WHERE id = :id";
