@@ -6,6 +6,26 @@ body{
     text-align: center;
     margin:0 auto;
 }
+.overlay-wrap {
+    position: relative;
+    width: 100%; 
+}
+.area{
+    border-radius: 10px;
+    border: 3px solid;
+}
+.news{
+    background-color: aquamarine;
+    border-color:  aqua;
+}
+.tasks{
+    background-color: greenyellow;
+    border-color:  yellow;
+}
+.reports{
+    background-color: lightgray;
+    border-color: darkgray;
+}
 .btn{
     margin-top: 20px;
     width: 90px;
@@ -22,7 +42,7 @@ body{
 .userTable{
     margin: 0 auto;
     border-collapse: collapse;
-    
+    background-color: white;
 }
 .userTable th,td {
     border: solid 1px;              
@@ -41,6 +61,39 @@ body{
 }
 .reason{
     width: 240px;
+}
+.taskRow {
+    cursor: pointer;
+}
+
+.taskRow:hover {
+    background-color: #f8fafc;
+}
+
+.progress-editor {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.progress-editor[hidden] {
+    display: none;
+}
+
+.progress-number {
+    width: 40px;
+}
+.progress-save-btn, .progress-cancel-btn {
+    padding: 4px 8px;
+    border-radius: 10px;
+    cursor: pointer;
+}
+.is-urgent {
+    color: #d97706; /* 残り2日以内：オレンジ */
+}
+.is-overdue {
+    color: #dc2626; /* 期限超過：赤 */
 }
 
 .modal{
@@ -87,6 +140,7 @@ body{
 .align-top{
     display: flex;
     align-items: flex-start;
+    justify-content: center;
 }
 
 .caution{
