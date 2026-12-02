@@ -184,6 +184,7 @@ window.addEventListener('DOMContentLoaded', () => {
         input.addEventListener('blur', function() {
             // 何も選ばれず空のままフォーカスが外れた場合は、元の値を元に戻す
             if (this.value === '' && this.dataset.currentValue) {
+                console.log('元の値に戻します:', this.dataset.currentValue);
                 this.value = this.dataset.currentValue;
             }
         });
@@ -236,6 +237,106 @@ window.addEventListener('DOMContentLoaded', () => {
         }
         if(event.target === pwModal){
             pwModal.style.display = 'none';
+        }
+    });
+    //タスクテーブルの行がクリックされたときの処理
+    const taskTable = document.getElementById('taskTable');
+    //if (!taskTable) return;
+
+    function closeAllEditors(exceptRow = null) {
+        taskTable.querySelectorAll('.taskRow').forEach(row => {
+            if (row === exceptRow) return;
+            const textEl = row.querySelector('.progress-text');
+            const editorEl = row.querySelector('.progress-editor');
+            if (textEl && editorEl) {
+                editorEl.hidden = true;
+                textEl.hidden = false;
+            }
+        });
+    }
+
+    taskTable.addEventListener('click', async (e) => {
+        const row = e.target.closest('.taskRow');
+        if (!row) return;
+
+        const taskId = row.dataset.taskId;
+        const textEl = row.querySelector('.progress-text');
+        const editorEl = row.querySelector('.progress-editor');
+        const rangeEl = row.querySelector('.progress-range');
+        const numberEl = row.querySelector('.progress-number');
+        
+
+        // キャンセルボタン
+        if (e.target.classList.contains('progress-cancel-btn')) {
+            e.stopPropagation();
+            console.log('キャンセルボタンがクリックされました。入力UIを閉じます。');
+            const currentVal = Number(row.dataset.progress || 0);
+            rangeEl.value = currentVal;
+            numberEl.value = currentVal;
+            editorEl.hidden = true;
+            textEl.hidden = false;
+            return;
+        }
+
+        // 保存ボタン
+        if (e.target.classList.contains('progress-save-btn')) {
+            e.stopPropagation();
+            const newProgress = Math.max(0, Math.min(100, Number(numberEl.value || 0)));
+
+            try {
+                const res = await fetch('/index.php?action=updateTaskProgress', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        id: Number(taskId),
+                        progress: newProgress
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) {
+                    throw new Error(data.error || '更新に失敗しました');
+                }
+
+                row.dataset.progress = String(newProgress);
+                textEl.textContent = `${newProgress}%`;
+                editorEl.hidden = true;
+                textEl.hidden = false;
+            } catch (err) {
+                console.error(err);
+                alert('進捗の保存に失敗しました');
+            }
+            return;
+        }
+
+        // すでに編集中なら、入力欄内のクリックでは閉じない
+        if (!editorEl.hidden) {
+            return;
+        }
+        rangeEl.value = row.dataset.progress || 0;
+        numberEl.value = row.dataset.progress || 0;
+        // 他の行の編集UIを閉じて、この行の入力UIを開く
+        closeAllEditors(row);
+        if(editorEl.hidden){
+            const currentVal = Number(row.dataset.progress || 0);
+            rangeEl.value = currentVal;
+            numberEl.value = currentVal;
+            textEl.hidden = true;
+            editorEl.hidden = false;
+            numberEl.focus();
+        }
+        
+    });
+
+    // スライダーと数値入力を同期
+    taskTable.addEventListener('input', (e) => {
+        const row = e.target.closest('.taskRow');
+        if (!row) return;
+        const rangeEl = row.querySelector('.progress-range');
+        const numberEl = row.querySelector('.progress-number');
+        if (e.target.classList.contains('progress-range')) {
+            numberEl.value = rangeEl.value;
+        } else if (e.target.classList.contains('progress-number')) {
+            rangeEl.value = numberEl.value;
         }
     });
 });
