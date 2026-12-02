@@ -62,6 +62,7 @@ class AuthController {
         $rejectedTrips = $this->dashBoardModel->getRejectedTrips($userId);
         $rejectedExpens = $this->dashBoardModel->getRejectedExpens($userId);
         $rejectedRegulars = $this->dashBoardModel->getRejectedRegulars($userId);
+        $tasks =  $this->dashBoardModel->getTasks($userId);
         require 'views/dashboard.php';
     }
 

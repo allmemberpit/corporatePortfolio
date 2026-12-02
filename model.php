@@ -124,6 +124,17 @@ class UserModel {
             FOREIGN KEY (user_id) REFERENCES users(id)
         )";
         $this->pdo->exec($sql);
+        //タスクのテーブルの作成
+        $sql = "CREATE TABLE IF NOT EXISTS tasks (
+            id INTEGER PRIMARY KEY,user_id TEXT NOT NULL,
+            requester TEXT NOT NULL,name TEXT,
+            limit_date DATE not null,
+            progress integer not null,required text,
+            created_at DATETIME default current_timestamp,
+            updated_at DATETIME default current_timestamp,
+            FOREIGN KEY (user_id) REFERENCES users(id)
+        )";
+        $this->pdo->exec($sql);
         // 初期ユーザー(admin)が存在しない場合は登録
         $stmt = $this->pdo->prepare('SELECT COUNT(*) FROM users WHERE id = :id');
         $stmt->bindValue(':id', 'admin', PDO::PARAM_STR);

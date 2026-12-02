@@ -6,6 +6,7 @@ require_once 'controllers/report.php';
 require_once 'controllers/applications.php';
 require_once 'controllers/profile.php';
 require_once 'controllers/skills.php';
+require_once 'controllers/tasks.php';
 
 $controller = new AuthController();
 $adminController = new adminController();
@@ -13,6 +14,7 @@ $dashboardController = new DashboardController();
 $appController = new appController();
 $skillsController = new skillsController();
 $profileController = new profileController();
+$taskController = new tasksController();
 
 $action = $_GET['action'] ?? 'login';
 
@@ -118,6 +120,18 @@ switch ($action) {
         break;
     case 'skillList':
         $skillsController->showSkillList();
+        break;
+    case 'newTask':
+        $taskController->newTask('新規タスクを発行してください');
+        break;
+    case 'createTask':
+        $taskController->createTask();
+        break;
+    /*case 'apiUserNames':
+        $taskController->nameListJson();
+        break;*/
+    case 'updateTaskProgress':
+        $dashboardController->updateTaskProgress();
         break;
     default:
         $controller->logout();
